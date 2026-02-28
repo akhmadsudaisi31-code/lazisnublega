@@ -80,8 +80,14 @@ const Programs = () => {
     if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}`;
     
     // TikTok
-    const ttMatch = url.match(/tiktok\.com\/.*video\/(\d+)/);
-    if (ttMatch) return `https://www.tiktok.com/embed/v2/${ttMatch[1]}`;
+    const ttMatch = url.match(/(?:tiktok\.com\/.*video\/|vt\.tiktok\.com\/|vm\.tiktok\.com\/|t\.tiktok\.com\/)([\w\d]+)/);
+    if (ttMatch) {
+      const videoId = ttMatch[1];
+      if (/^\d+$/.test(videoId)) {
+        return `https://www.tiktok.com/embed/v2/${videoId}`;
+      }
+      return url; 
+    }
     
     // Instagram
     const igMatch = url.match(/instagram\.com\/(?:p|reels|reel)\/([^\/?#&]+)/);
@@ -138,7 +144,7 @@ const Programs = () => {
                       <iframe
                         src={getEmbedUrl(program.videoUrl) || ''}
                         className="w-full h-full border-none"
-                        allow="autoplay; encrypted-media"
+                        allow="autoplay; encrypted-media; accelerometer; gyroscope; devicemotion"
                         allowFullScreen
                       />
                     ) : (

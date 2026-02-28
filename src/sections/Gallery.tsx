@@ -140,8 +140,17 @@ const Gallery = () => {
     if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}`;
     
     // TikTok
-    const ttMatch = url.match(/tiktok\.com\/.*video\/(\d+)/);
-    if (ttMatch) return `https://www.tiktok.com/embed/v2/${ttMatch[1]}`;
+    const ttMatch = url.match(/(?:tiktok\.com\/.*video\/|vt\.tiktok\.com\/|vm\.tiktok\.com\/|t\.tiktok\.com\/)([\w\d]+)/);
+    if (ttMatch) {
+      const videoId = ttMatch[1];
+      if (/^\d+$/.test(videoId)) {
+        return `https://www.tiktok.com/embed/v2/${videoId}`;
+      }
+      // For short links like vt.tiktok.com/xyz/, we might need to handle redirection or just provide the full link
+      // But for embed, ID is usually numeric. If it's alphanumeric, it's likely a short code.
+      // Redirecting client-side for TikTok embed is tricky, so we'll stick to numeric IDs for now or use the URL directly.
+      return url; 
+    }
     
     // Instagram
     const igMatch = url.match(/instagram\.com\/(?:p|reels|reel)\/([^\/?#&]+)/);
@@ -257,7 +266,7 @@ const Gallery = () => {
                     <iframe
                       src={getEmbedUrl(slide.videoUrl) || ''}
                       className="w-full h-full border-none"
-                      allow="autoplay; encrypted-media"
+                      allow="autoplay; encrypted-media; accelerometer; gyroscope; devicemotion"
                       allowFullScreen
                     />
                   ) : (
@@ -344,7 +353,7 @@ const Gallery = () => {
                           <iframe
                             src={getEmbedUrl(item.videoUrl) + '&controls=0' || ''}
                             className="w-full h-full pointer-events-none"
-                            allow="autoplay"
+                            allow="autoplay; accelerometer; gyroscope; devicemotion"
                           />
                         </div>
                       ) : (
@@ -428,7 +437,7 @@ const Gallery = () => {
                       <iframe
                         src={getEmbedUrl(selectedPhoto.videoUrl) || ''}
                         className="w-full h-full border-none"
-                        allow="autoplay; encrypted-media"
+                        allow="autoplay; encrypted-media; accelerometer; gyroscope; devicemotion"
                         allowFullScreen
                       />
                     ) : (
