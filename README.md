@@ -1,73 +1,61 @@
-# React + TypeScript + Vite
+# LAZISNU Ranting Blega - Website Filantropi
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Website resmi Lembaga Amil Zakat, Infaq, dan Shadaqah Nahdlatul Ulama (LAZISNU) Ranting Blega, Kecamatan Blega, Kabupaten Bangkalan. Platform ini dirancang untuk memfasilitasi pengelolaan donasi, publikasi kegiatan, dan transparansi lembaga kepada masyarakat.
 
-Currently, two official plugins are available:
+## ✨ Fitur Unggulan
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **🚀 Admin Panel Powerfull**: Kelola seluruh konten website (Teks, Gambar, Program, Galeri) secara mandiri tanpa menyentuh kode.
+- **📱 Responsive Design**: Tampilan yang optimal di perangkat mobile, tablet, maupun desktop.
+- **📸 Galeri & Kegiatan**: Dokumentasi kegiatan terpadu dengan dukungan embed video dari TikTok dan YouTube.
+- **💎 Jemput LazKoin**: Fitur khusus untuk manajemen permohonan penjemputan kotak amal/koin NU.
+- **📊 Real-time Statistics**: Dashboard statistik donasi dan dampak sosial yang terupdate otomatis.
+- **💬 Integrasi WhatsApp**: Mudahkan donatur berkonsultasi langsung dengan admin melalui integrasi tombol chat.
 
-## React Compiler
+## 🛠️ Teknologi yang Digunakan
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend**: [React.js](https://reactjs.org/) + [Vite](https://vitejs.dev/)
+- **Bahasa**: [TypeScript](https://www.typescriptlang.org/)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- **Icons**: [Lucide React](https://lucide.dev/)
+- **Backend & Database**: [Firebase](https://firebase.google.com/) (Firestore, Auth, Hosting)
+- **Komponen UI**: [Shadcn UI](https://ui.shadcn.com/)
 
-## Expanding the ESLint configuration
+## 🚀 Cara Menjalankan Project Secara Lokal
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. **Clone Repository**
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+   ```bash
+   git clone https://github.com/akhmadsudaisi31-code/lazisnublega.git
+   cd lazisnublega/app
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+2. **Instal Dependensi**
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+   ```bash
+   npm install
+   ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+3. **Konfigurasi Firebase**
+   - Buat file `.env` di folder `app/`.
+   - Masukkan konfigurasi Firebase Anda (API Key, Auth Domain, dll).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+4. **Jalankan Mode Pengembangan**
+   ```bash
+   npm run dev
+   ```
+   Website akan berjalan di `http://localhost:5173`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## 📂 Struktur Folder
+
+- `src/sections/`: Berisi komponen-komponen section halaman utama (Hero, About, Gallery, dll).
+- `src/admin/`: Berisi seluruh logika dan tampilan Dashboard Admin.
+- `src/components/ui/`: Komponen reusable berbasis Shadcn UI.
+- `public/`: Asset statis seperti logo dan gambar default.
+
+## 📄 Lisensi
+
+Proyek ini dikembangkan secara inklusif untuk kemaslahatan umat. Hak cipta konten sepenuhnya milik **LAZISNU Ranting Blega**.
+
+---
+
+_Dibuat dengan ❤️ untuk masyarakat Blega._
