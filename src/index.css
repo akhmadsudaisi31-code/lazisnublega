@@ -1,0 +1,161 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 140 30% 97%;
+    --foreground: 140 40% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 140 40% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 140 40% 10%;
+    --primary: 145 63% 29%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 90% 45%;
+    --secondary-foreground: 140 40% 10%;
+    --muted: 140 20% 92%;
+    --muted-foreground: 140 20% 40%;
+    --accent: 45 90% 50%;
+    --accent-foreground: 140 40% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 140 30% 85%;
+    --input: 140 30% 85%;
+    --ring: 145 63% 29%;
+    --radius: 0.625rem;
+    
+    /* Custom NU Colors */
+    --nu-green: 145 63% 29%;
+    --nu-green-light: 145 50% 40%;
+    --nu-green-dark: 145 70% 20%;
+    --nu-gold: 45 90% 50%;
+    --nu-gold-light: 45 90% 60%;
+    --nu-cream: 45 30% 96%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Poppins', sans-serif;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Amiri', serif;
+  }
+}
+
+@layer components {
+  .nu-gradient {
+    background: linear-gradient(135deg, hsl(var(--nu-green)) 0%, hsl(var(--nu-green-dark)) 100%);
+  }
+  
+  .nu-gradient-gold {
+    background: linear-gradient(135deg, hsl(var(--nu-gold)) 0%, hsl(var(--nu-gold-light)) 100%);
+  }
+  
+  .islamic-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  
+  .geometric-border {
+    position: relative;
+  }
+  
+  .geometric-border::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    right: -4px;
+    bottom: -4px;
+    background: linear-gradient(45deg, hsl(var(--nu-gold)), hsl(var(--nu-green)));
+    border-radius: inherit;
+    z-index: -1;
+    opacity: 0.3;
+  }
+  
+  .text-shadow-gold {
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  
+  .card-hover {
+    transition: all 0.3s ease;
+  }
+  
+  .card-hover:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  
+  .btn-primary-nu {
+    @apply px-6 py-3 rounded-lg font-medium transition-all duration-300;
+    background: linear-gradient(135deg, hsl(var(--nu-green)) 0%, hsl(var(--nu-green-light)) 100%);
+    color: white;
+  }
+  
+  .btn-primary-nu:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(20, 108, 67, 0.4);
+  }
+  
+  .btn-secondary-nu {
+    @apply px-6 py-3 rounded-lg font-medium transition-all duration-300;
+    background: linear-gradient(135deg, hsl(var(--nu-gold)) 0%, hsl(var(--nu-gold-light)) 100%);
+    color: hsl(var(--nu-green-dark));
+  }
+  
+  .btn-secondary-nu:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(234, 179, 8, 0.4);
+  }
+  
+  .section-padding {
+    @apply py-16 md:py-24 px-4 sm:px-6 lg:px-8;
+  }
+  
+  .container-nu {
+    @apply max-w-7xl mx-auto;
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+  
+  .animate-pulse-slow {
+    animation: pulse 3s ease-in-out infinite;
+  }
+  
+  .animate-fade-in-up {
+    animation: fadeInUp 0.8s ease-out forwards;
+  }
+  
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
