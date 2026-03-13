@@ -206,6 +206,7 @@ const Gallery = () => {
     .slice(0, 6)
     .map(k => ({
       title: k.title,
+      image: k.image,
       date: (() => {
         try {
           const d = k.date;
@@ -567,30 +568,46 @@ const Gallery = () => {
             {(showAllActivities ? activities : activities.slice(0, isMobile ? 1 : 6)).map((activity, index) => (
               <div 
                 key={index}
-                className="group p-6 rounded-2xl bg-[#f8faf8] border border-[#146c3b]/10 hover:shadow-lg transition-all duration-300"
+                className="group rounded-2xl bg-[#f8faf8] border border-[#146c3b]/10 hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden"
               >
-                <div className="flex items-start gap-4">
-                  <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${activity.color} flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300`}>
-                    <activity.icon className="w-7 h-7 text-white" />
+                {/* Banner Image */}
+                {activity.image && (
+                  <div className="w-full h-48 sm:h-56 relative overflow-hidden">
+                    <img 
+                      src={activity.image} 
+                      alt={activity.title} 
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   </div>
-                  <div className="flex-1">
-                    <h4 className="text-lg font-bold text-[#146c3b] mb-2 group-hover:text-[#0d4a28] transition-colors">
-                      {activity.title}
-                    </h4>
-                    <div className="flex flex-wrap gap-3 mb-3">
-                      <span className="flex items-center gap-1 text-xs text-gray-500">
-                        <Calendar className="w-3 h-3" />
-                        {activity.date}
-                      </span>
-                      <span className="flex items-center gap-1 text-xs text-gray-500">
-                        <MapPin className="w-3 h-3" />
-                        {activity.location}
-                      </span>
+                )}
+                
+                {/* Content */}
+                <div className="p-6 flex flex-col flex-1">
+                  <div className="flex items-start gap-4 mb-3">
+                    <div className={`w-12 h-12 rounded-xl xl:w-14 xl:h-14 bg-gradient-to-br ${activity.color} flex items-center justify-center flex-shrink-0 group-hover:-translate-y-1 transition-transform duration-300 shadow-md`}>
+                      <activity.icon className="w-6 h-6 xl:w-7 xl:h-7 text-white" />
                     </div>
-                    <p className="text-gray-600 text-sm leading-relaxed">
-                      {activity.description}
-                    </p>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-lg font-bold text-[#146c3b] mb-2 group-hover:text-[#0d4a28] transition-colors line-clamp-2">
+                        {activity.title}
+                      </h4>
+                      <div className="flex flex-wrap gap-3">
+                        <span className="flex items-center gap-1 text-xs text-gray-500">
+                          <Calendar className="w-3 h-3 flex-shrink-0" />
+                          <span className="truncate max-w-[120px]">{activity.date}</span>
+                        </span>
+                        <span className="flex items-center gap-1 text-xs text-gray-500">
+                          <MapPin className="w-3 h-3 flex-shrink-0" />
+                          <span className="truncate max-w-[120px]">{activity.location}</span>
+                        </span>
+                      </div>
+                    </div>
                   </div>
+                  
+                  <p className="text-gray-600 text-sm leading-relaxed line-clamp-3 md:line-clamp-4 mt-2">
+                      {activity.description}
+                  </p>
                 </div>
               </div>
             ))}
