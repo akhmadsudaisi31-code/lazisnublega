@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Calendar, MapPin, Users, Heart, HandCoins, Sparkles, X, ZoomIn, ChevronLeft, ChevronRight, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
-import { db } from '../firebase';
-import { collection, getDocs, doc, getDoc, query } from 'firebase/firestore';
+import { db, auth } from '../firebase';
+import { collection, getDocs, doc, getDoc, query, updateDoc, increment, setDoc, deleteDoc } from 'firebase/firestore';
+import { signInAnonymously, onAuthStateChanged, type User } from 'firebase/auth';
 
 interface Kegiatan {
   id: string;
@@ -23,6 +24,7 @@ interface GalleryItem {
   type: 'image' | 'video';
   videoUrl?: string;
   order?: number;
+  likes?: number;
 }
 
 const Gallery = () => {
@@ -44,13 +46,100 @@ const Gallery = () => {
   const [showAllGallery, setShowAllGallery] = useState(false);
   const [showAllActivities, setShowAllActivities] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [likedPhotos, setLikedPhotos] = useState<string[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     handleResize();
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    
+    // Auth Listener
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setCurrentUser(user);
+        // Load likes from Firestore user subcollection
+        loadUserLikes(user.uid);
+      } else {
+        // Sign in anonymously if no user is present
+        signInAnonymously(auth).catch(error => {
+          console.error("Anonymous auth failed:", error);
+          // Fallback to local storage
+          loadLocalLikes();
+        });
+      }
+    });
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      unsubscribeAuth();
+    };
   }, []);
+
+  const loadLocalLikes = () => {
+    const savedLikes = localStorage.getItem('lazisnu_liked_photos');
+    if (savedLikes) {
+      setLikedPhotos(JSON.parse(savedLikes));
+    }
+  };
+
+  const loadUserLikes = async (uid: string) => {
+    // In a full implementation, you'd fetch the user's liked docs from a subcollection or root collection
+    // such as userLikes/{uid}/likes/{photoId}. 
+    // To keep it simple and not drastically change the DB structure initially, we'll still use Local Storage 
+    // but tie it more robustly or you could also write to a `galeri/{id}/likes_users/{uid}` collection to verify.
+    // For this exact fix, we will keep local storage in sync as the primary FAST cache, but also write explicitly to Firebase Auth ID
+    // We pass uid to silence TS, but rely on localLikes for immediate fast UI response.
+    console.log("Loading likes for user:", uid);
+    loadLocalLikes();
+  };
+
+  const handleLike = async (photo: GalleryItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const isLiked = likedPhotos.includes(photo.id);
+    
+    // Optimistic Update
+    if (isLiked) {
+      setLikedPhotos(prev => {
+        const next = prev.filter(id => id !== photo.id);
+        localStorage.setItem('lazisnu_liked_photos', JSON.stringify(next));
+        return next;
+      });
+      setGaleri(prev => prev.map(g => g.id === photo.id ? { ...g, likes: Math.max(0, (g.likes || 1) - 1) } : g));
+      if (selectedPhoto?.id === photo.id) {
+        setSelectedPhoto(prev => prev ? { ...prev, likes: Math.max(0, (prev.likes || 1) - 1) } : null);
+      }
+    } else {
+      setLikedPhotos(prev => {
+        const next = [...prev, photo.id];
+        localStorage.setItem('lazisnu_liked_photos', JSON.stringify(next));
+        return next;
+      });
+      setGaleri(prev => prev.map(g => g.id === photo.id ? { ...g, likes: (g.likes || 0) + 1 } : g));
+      if (selectedPhoto?.id === photo.id) {
+        setSelectedPhoto(prev => prev ? { ...prev, likes: (prev.likes || 0) + 1 } : null);
+      }
+    }
+
+    // Backend update
+    try {
+      if (currentUser && !isLiked) {
+        // Log the like
+        await setDoc(doc(db, 'galeri', photo.id, 'likes_users', currentUser.uid), {
+          timestamp: new Date()
+        });
+      } else if (currentUser && isLiked) {
+        // Remove the like
+        await deleteDoc(doc(db, 'galeri', photo.id, 'likes_users', currentUser.uid));
+      }
+
+      await updateDoc(doc(db, 'galeri', photo.id), {
+        likes: increment(isLiked ? -1 : 1)
+      });
+    } catch (error) {
+      console.error('Error toggling like:', error);
+    }
+  };
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -157,8 +246,13 @@ const Gallery = () => {
     if (igMatch) return `https://www.instagram.com/p/${igMatch[1]}/embed`;
     
     // Facebook
-    if (url.includes('facebook.com')) {
+    if (url.match(/facebook\.com.*\/videos\//) || url.match(/fb\.watch/)) {
       return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0`;
+    }
+
+    // Direct Image URLs (Fallback for ext formats)
+    if (url.match(/\.(jpeg|jpg|gif|png|webp)$/i)) {
+      return url; 
     }
 
     return url;
@@ -370,13 +464,30 @@ const Gallery = () => {
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                     )}
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                      <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 text-center px-4">
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 opacity-0 group-hover:opacity-100 flex flex-col justify-between p-4 z-20">
+                      
+                      <div className="flex justify-end">
+                        <button 
+                          onClick={(e) => handleLike(item, e)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full backdrop-blur-md transition-all shadow-lg ${
+                            likedPhotos.includes(item.id) 
+                              ? 'bg-red-500/90 text-white' 
+                              : 'bg-black/40 text-white hover:bg-black/60'
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 ${likedPhotos.includes(item.id) ? 'fill-current' : ''}`} />
+                          <span className="text-sm font-medium">{item.likes || 0}</span>
+                        </button>
+                      </div>
+
+                      <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 text-center">
                         <ZoomIn className="w-8 h-8 text-white mx-auto mb-2" />
-                        <p className="text-white font-medium text-sm">
+                        <p className="text-white font-medium text-sm line-clamp-2">
                           {item.title}
                         </p>
                       </div>
+
+                      <div></div>
                     </div>
                   </div>
                 </div>
@@ -427,19 +538,27 @@ const Gallery = () => {
                 </button>
                 
                 {/* Media Container */}
-                <div className={`relative bg-black flex items-center justify-center ${
+                <div className={`relative bg-black flex items-center justify-center overflow-hidden ${
                   isVertical 
-                    ? 'md:w-[45%] aspect-[9/16] md:aspect-auto' 
-                    : 'md:w-3/5 aspect-square md:aspect-auto'
+                    ? 'md:w-[45%] aspect-[4/5] md:aspect-auto md:h-[80vh]' 
+                    : 'md:w-[55%] lg:w-3/5 aspect-square md:aspect-auto md:h-[80vh]'
                 }`}>
                   {selectedPhoto.type === 'video' ? (
                     selectedPhoto.videoUrl ? (
-                      <iframe
-                        src={getEmbedUrl(selectedPhoto.videoUrl) || ''}
-                        className="w-full h-full border-none"
-                        allow="autoplay; encrypted-media; accelerometer; gyroscope; devicemotion"
-                        allowFullScreen
-                      />
+                      selectedPhoto.videoUrl.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? (
+                        <img 
+                          src={selectedPhoto.videoUrl} 
+                          alt={selectedPhoto.title} 
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <iframe
+                          src={getEmbedUrl(selectedPhoto.videoUrl) || ''}
+                          className="w-full h-full border-none"
+                          allow="autoplay; encrypted-media; accelerometer; gyroscope; devicemotion; picture-in-picture"
+                          allowFullScreen
+                        />
+                      )
                     ) : (
                       <video 
                         src={selectedPhoto.image} 
@@ -489,12 +608,29 @@ const Gallery = () => {
                     </span>
                   </div>
 
-                  <p className="text-gray-600 leading-relaxed">
-                    Dokumentasi kegiatan LAZISNU Ranting Blega.
-                    Semoga menjadi amal jariyah bagi kita semua.
-                  </p>
+                  <div className="flex-1 overflow-y-auto pr-2">
+                    <p className="text-gray-600 leading-relaxed text-sm md:text-base mb-6">
+                      Dokumentasi kegiatan LAZISNU Ranting Blega.
+                      Semoga menjadi amal jariyah bagi kita semua.
+                    </p>
+                  </div>
                   
-                  <div className="mt-auto pt-6 border-t border-gray-100">
+                  {/* Fixed Bottom Section */}
+                  <div className="mt-4 pt-4 border-t border-gray-100 flex-shrink-0 bg-white">
+                    <div className="flex items-center justify-between gap-4 mb-4">
+                      <button 
+                        onClick={(e) => handleLike(selectedPhoto, e)}
+                        className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-full border-2 transition-all shadow-sm ${
+                          likedPhotos.includes(selectedPhoto.id)
+                            ? 'border-red-500 bg-red-50 text-red-500'
+                            : 'border-gray-200 hover:border-red-500 hover:bg-red-50 hover:text-red-500 text-gray-500'
+                        }`}
+                      >
+                        <Heart className={`w-5 h-5 ${likedPhotos.includes(selectedPhoto.id) ? 'fill-current' : ''}`} />
+                        <span className="font-bold">{selectedPhoto.likes || 0} Suka</span>
+                      </button>
+                    </div>
+
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-[#146c3b] flex items-center justify-center text-white font-bold">L</div>
                       <div>

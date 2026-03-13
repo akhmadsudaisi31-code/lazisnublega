@@ -116,6 +116,7 @@ const Navigation = () => {
             </div>
 
             {/* Mobile Menu Button */}
+            {/* Mobile Menu Button (Visible on small screens) */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className={`lg:hidden w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
@@ -144,7 +145,7 @@ const Navigation = () => {
         
         {/* Menu Panel */}
         <div 
-          className={`absolute top-0 right-0 w-[280px] h-full bg-white shadow-2xl transition-transform duration-500 ${
+          className={`absolute top-0 right-0 w-screen max-w-[280px] h-full bg-white shadow-2xl transition-transform duration-500 ${
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >

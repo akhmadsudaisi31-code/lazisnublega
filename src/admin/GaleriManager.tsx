@@ -35,6 +35,7 @@ interface GalleryItem {
   type: 'image' | 'video';
   videoUrl?: string; // New: for external video links
   order: number;
+  likes?: number;
 }
 
 const GaleriManager = () => {
@@ -103,6 +104,7 @@ const GaleriManager = () => {
       type: "image",
       videoUrl: "",
       order: galeri.length + 1,
+      likes: 0,
     });
     setIsModalOpen(true);
   };

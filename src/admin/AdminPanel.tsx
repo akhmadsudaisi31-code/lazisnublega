@@ -95,13 +95,13 @@ const AdminPanel = ({ onLogout }: AdminPanelProps) => {
       {/* Sidebar */}
       <aside 
         className={`fixed lg:static inset-y-0 left-0 z-50 bg-gradient-to-b from-[#146c3b] to-[#0d4a28] text-white transition-all duration-300 ${
-          isSidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full lg:w-20 lg:translate-x-0'
+          isSidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full w-64 lg:w-20 lg:translate-x-0'
         }`}
       >
         <div className="h-full flex flex-col">
           {/* Logo */}
           <div className="p-6 border-b border-white/10">
-            <div className={`flex items-center gap-3 ${!isSidebarOpen && 'lg:hidden'}`}>
+            <div className={`flex items-center gap-3 ${!isSidebarOpen ? 'lg:hidden' : ''}`}>
               <div className="w-10 h-10 rounded-xl bg-[#eab308] flex items-center justify-center">
                 <span className="text-[#146c3b] font-bold text-lg">A</span>
               </div>
@@ -110,7 +110,7 @@ const AdminPanel = ({ onLogout }: AdminPanelProps) => {
                 <p className="text-xs text-white/70">LAZISNU Blega</p>
               </div>
             </div>
-            <div className={`hidden ${!isSidebarOpen && 'lg:flex'} justify-center`}>
+            <div className={`hidden ${!isSidebarOpen ? 'lg:flex' : ''} justify-center`}>
               <div className="w-10 h-10 rounded-xl bg-[#eab308] flex items-center justify-center">
                 <span className="text-[#146c3b] font-bold text-lg">A</span>
               </div>
@@ -130,13 +130,13 @@ const AdminPanel = ({ onLogout }: AdminPanelProps) => {
                 }`}
               >
                 <item.icon className="w-5 h-5 flex-shrink-0" />
-                <span className={`${!isSidebarOpen && 'lg:hidden'}`}>{item.label}</span>
+                <span className={`${!isSidebarOpen ? 'lg:hidden' : ''}`}>{item.label}</span>
                 {item.id === 'pickup' && newPickups > 0 && (
                   <span className={`absolute ${isSidebarOpen ? 'right-3' : 'right-1'} top-1/2 -translate-y-1/2 w-5 h-5 bg-red-500 rounded-full text-xs flex items-center justify-center`}>
                     {newPickups}
                   </span>
                 )}
-                {activeTab === item.id && !(!isSidebarOpen && 'lg:hidden') && (
+                {activeTab === item.id && isSidebarOpen && (
                   <ChevronRight className="w-4 h-4 ml-auto" />
                 )}
               </button>
@@ -148,11 +148,11 @@ const AdminPanel = ({ onLogout }: AdminPanelProps) => {
             <button
               onClick={onLogout}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-red-500/20 text-red-300 transition-all duration-300 ${
-                !isSidebarOpen && 'lg:justify-center'
+                !isSidebarOpen ? 'lg:justify-center' : ''
               }`}
             >
               <LogOut className="w-5 h-5 flex-shrink-0" />
-              <span className={`${!isSidebarOpen && 'lg:hidden'}`}>Keluar</span>
+              <span className={`${!isSidebarOpen ? 'lg:hidden' : ''}`}>Keluar</span>
             </button>
           </div>
         </div>
