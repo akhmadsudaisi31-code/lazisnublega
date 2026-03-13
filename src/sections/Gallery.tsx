@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Calendar, MapPin, Users, Heart, HandCoins, Sparkles, X, ZoomIn, ChevronLeft, ChevronRight, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
-import { db, auth } from '../firebase';
-import { collection, getDocs, doc, getDoc, query, updateDoc, increment, setDoc, deleteDoc } from 'firebase/firestore';
-import { signInAnonymously, onAuthStateChanged, type User } from 'firebase/auth';
+import { db } from '../firebase';
+import { collection, getDocs, doc, getDoc, query } from 'firebase/firestore';
 
 interface Kegiatan {
   id: string;
@@ -24,7 +23,6 @@ interface GalleryItem {
   type: 'image' | 'video';
   videoUrl?: string;
   order?: number;
-  likes?: number;
 }
 
 const Gallery = () => {
@@ -46,100 +44,13 @@ const Gallery = () => {
   const [showAllGallery, setShowAllGallery] = useState(false);
   const [showAllActivities, setShowAllActivities] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [likedPhotos, setLikedPhotos] = useState<string[]>([]);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     handleResize();
     window.addEventListener('resize', handleResize);
-    
-    // Auth Listener
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setCurrentUser(user);
-        // Load likes from Firestore user subcollection
-        loadUserLikes(user.uid);
-      } else {
-        // Sign in anonymously if no user is present
-        signInAnonymously(auth).catch(error => {
-          console.error("Anonymous auth failed:", error);
-          // Fallback to local storage
-          loadLocalLikes();
-        });
-      }
-    });
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      unsubscribeAuth();
-    };
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  const loadLocalLikes = () => {
-    const savedLikes = localStorage.getItem('lazisnu_liked_photos');
-    if (savedLikes) {
-      setLikedPhotos(JSON.parse(savedLikes));
-    }
-  };
-
-  const loadUserLikes = async (uid: string) => {
-    // In a full implementation, you'd fetch the user's liked docs from a subcollection or root collection
-    // such as userLikes/{uid}/likes/{photoId}. 
-    // To keep it simple and not drastically change the DB structure initially, we'll still use Local Storage 
-    // but tie it more robustly or you could also write to a `galeri/{id}/likes_users/{uid}` collection to verify.
-    // For this exact fix, we will keep local storage in sync as the primary FAST cache, but also write explicitly to Firebase Auth ID
-    // We pass uid to silence TS, but rely on localLikes for immediate fast UI response.
-    console.log("Loading likes for user:", uid);
-    loadLocalLikes();
-  };
-
-  const handleLike = async (photo: GalleryItem, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const isLiked = likedPhotos.includes(photo.id);
-    
-    // Optimistic Update
-    if (isLiked) {
-      setLikedPhotos(prev => {
-        const next = prev.filter(id => id !== photo.id);
-        localStorage.setItem('lazisnu_liked_photos', JSON.stringify(next));
-        return next;
-      });
-      setGaleri(prev => prev.map(g => g.id === photo.id ? { ...g, likes: Math.max(0, (g.likes || 1) - 1) } : g));
-      if (selectedPhoto?.id === photo.id) {
-        setSelectedPhoto(prev => prev ? { ...prev, likes: Math.max(0, (prev.likes || 1) - 1) } : null);
-      }
-    } else {
-      setLikedPhotos(prev => {
-        const next = [...prev, photo.id];
-        localStorage.setItem('lazisnu_liked_photos', JSON.stringify(next));
-        return next;
-      });
-      setGaleri(prev => prev.map(g => g.id === photo.id ? { ...g, likes: (g.likes || 0) + 1 } : g));
-      if (selectedPhoto?.id === photo.id) {
-        setSelectedPhoto(prev => prev ? { ...prev, likes: (prev.likes || 0) + 1 } : null);
-      }
-    }
-
-    // Backend update
-    try {
-      if (currentUser && !isLiked) {
-        // Log the like
-        await setDoc(doc(db, 'galeri', photo.id, 'likes_users', currentUser.uid), {
-          timestamp: new Date()
-        });
-      } else if (currentUser && isLiked) {
-        // Remove the like
-        await deleteDoc(doc(db, 'galeri', photo.id, 'likes_users', currentUser.uid));
-      }
-
-      await updateDoc(doc(db, 'galeri', photo.id), {
-        likes: increment(isLiked ? -1 : 1)
-      });
-    } catch (error) {
-      console.error('Error toggling like:', error);
-    }
-  };
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -178,7 +89,7 @@ const Gallery = () => {
 
         setKegiatan(kegiatanData.length > 0 ? kegiatanData : []);
 
-        // 2. Fetch Gallery
+        // 2. Fetch Gallery Data (Standard Once)
         const galleryQuery = query(collection(db, 'galeri'));
         const gallerySnap = await getDocs(galleryQuery);
         let galleryData = gallerySnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as GalleryItem[];
@@ -219,40 +130,47 @@ const Gallery = () => {
     };
 
     fetchData();
+    
+    // Explicit return for unmounting snapshot listeners requires holding the ref, 
+    // but React effects in non-strict simple apps manage this well enough since
+    // snapshot only runs after async fetching begins. However we'll cast it properly if needed.
   }, []);
 
   const getEmbedUrl = (url?: string) => {
     if (!url) return null;
     
+    // Media URLs that are direct files
+    if (url.match(/\.(jpeg|jpg|gif|png|webp|mp4|webm)$/i)) {
+      return url; 
+    }
+
     // YouTube
     const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
     if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}`;
     
-    // TikTok
+    // TikTok (Using standard embed blocks if possible, vt/vm usually redirect to full urls first)
     const ttMatch = url.match(/(?:tiktok\.com\/.*video\/|vt\.tiktok\.com\/|vm\.tiktok\.com\/|t\.tiktok\.com\/)([\w\d]+)/);
     if (ttMatch) {
       const videoId = ttMatch[1];
       if (/^\d+$/.test(videoId)) {
         return `https://www.tiktok.com/embed/v2/${videoId}`;
       }
-      // For short links like vt.tiktok.com/xyz/, we might need to handle redirection or just provide the full link
-      // But for embed, ID is usually numeric. If it's alphanumeric, it's likely a short code.
-      // Redirecting client-side for TikTok embed is tricky, so we'll stick to numeric IDs for now or use the URL directly.
       return url; 
     }
     
-    // Instagram
+    // Instagram (Forcing /embed suffix cleanly)
     const igMatch = url.match(/instagram\.com\/(?:p|reels|reel)\/([^\/?#&]+)/);
-    if (igMatch) return `https://www.instagram.com/p/${igMatch[1]}/embed`;
+    if (igMatch) return `https://www.instagram.com/p/${igMatch[1]}/embed/`;
     
     // Facebook
     if (url.match(/facebook\.com.*\/videos\//) || url.match(/fb\.watch/)) {
-      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0`;
+      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0&width=500`;
     }
 
-    // Direct Image URLs (Fallback for ext formats)
-    if (url.match(/\.(jpeg|jpg|gif|png|webp)$/i)) {
-      return url; 
+    // Google Drive (Optional enhancement for sharing drive videos if needed)
+    if (url.includes('drive.google.com/file/d/')) {
+        const driveId = url.match(/d\/([a-zA-Z0-9_-]+)/);
+        if (driveId) return `https://drive.google.com/file/d/${driveId[1]}/preview`;
     }
 
     return url;
@@ -364,14 +282,29 @@ const Gallery = () => {
                       allowFullScreen
                     />
                   ) : (
-                    <video 
-                      src={slide.image} 
-                      className="w-full h-full object-cover" 
-                      autoPlay 
-                      muted 
-                      loop 
-                      playsInline 
-                    />
+                    slide.videoUrl && slide.videoUrl.match(/\.(mp4|webm|ogg)$/i) ? (
+                      <video 
+                        src={slide.videoUrl} 
+                        className="w-full h-full object-cover" 
+                        autoPlay 
+                        muted 
+                        loop 
+                        playsInline 
+                      />
+                    ) : slide.image ? (
+                     <video 
+                        src={slide.image} 
+                        className="w-full h-full object-cover" 
+                        autoPlay 
+                        muted 
+                        loop 
+                        playsInline 
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-black/80 flex items-center justify-center">
+                        <span className="text-white/50 text-sm">Preview only available in main gallery</span>
+                      </div>
+                    )
                   )
                 ) : (
                   <img 
@@ -443,14 +376,24 @@ const Gallery = () => {
                   <div className="w-full h-full rounded-xl overflow-hidden relative z-10 border-4 border-white shadow-lg">
                     {item.type === 'video' ? (
                       item.videoUrl ? (
-                        <div className="w-full h-full bg-black flex items-center justify-center">
+                      item.videoUrl.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? (
+                        <img 
+                          src={item.videoUrl} 
+                          alt={item.title} 
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-black flex items-center justify-center relative">
+                          {/* We use pointer-events-none here to let clicks pass through to the parent div */}
                           <iframe
-                            src={getEmbedUrl(item.videoUrl) + '&controls=0' || ''}
+                            src={getEmbedUrl(item.videoUrl) || ''}
                             className="w-full h-full pointer-events-none"
-                            allow="autoplay; accelerometer; gyroscope; devicemotion"
+                            allow="autoplay; encrypted-media; gyroscope"
+                            loading="lazy"
                           />
                         </div>
-                      ) : (
+                      )
+                    ) : (
                         <video 
                           src={item.image} 
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
@@ -464,30 +407,13 @@ const Gallery = () => {
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                     )}
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 opacity-0 group-hover:opacity-100 flex flex-col justify-between p-4 z-20">
-                      
-                      <div className="flex justify-end">
-                        <button 
-                          onClick={(e) => handleLike(item, e)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full backdrop-blur-md transition-all shadow-lg ${
-                            likedPhotos.includes(item.id) 
-                              ? 'bg-red-500/90 text-white' 
-                              : 'bg-black/40 text-white hover:bg-black/60'
-                          }`}
-                        >
-                          <Heart className={`w-4 h-4 ${likedPhotos.includes(item.id) ? 'fill-current' : ''}`} />
-                          <span className="text-sm font-medium">{item.likes || 0}</span>
-                        </button>
-                      </div>
-
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 opacity-0 group-hover:opacity-100 flex items-center justify-center p-4 z-20">
                       <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 text-center">
                         <ZoomIn className="w-8 h-8 text-white mx-auto mb-2" />
                         <p className="text-white font-medium text-sm line-clamp-2">
                           {item.title}
                         </p>
                       </div>
-
-                      <div></div>
                     </div>
                   </div>
                 </div>
@@ -554,7 +480,10 @@ const Gallery = () => {
                       ) : (
                         <iframe
                           src={getEmbedUrl(selectedPhoto.videoUrl) || ''}
-                          className="w-full h-full border-none"
+                          className={`w-full h-full border-none bg-black/10 ${
+                            isVertical ? 'min-h-[60vh]' : 'min-h-[40vh]'
+                          }`}
+                          allowTransparency={true}
                           allow="autoplay; encrypted-media; accelerometer; gyroscope; devicemotion; picture-in-picture"
                           allowFullScreen
                         />
@@ -617,20 +546,6 @@ const Gallery = () => {
                   
                   {/* Fixed Bottom Section */}
                   <div className="mt-4 pt-4 border-t border-gray-100 flex-shrink-0 bg-white">
-                    <div className="flex items-center justify-between gap-4 mb-4">
-                      <button 
-                        onClick={(e) => handleLike(selectedPhoto, e)}
-                        className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-full border-2 transition-all shadow-sm ${
-                          likedPhotos.includes(selectedPhoto.id)
-                            ? 'border-red-500 bg-red-50 text-red-500'
-                            : 'border-gray-200 hover:border-red-500 hover:bg-red-50 hover:text-red-500 text-gray-500'
-                        }`}
-                      >
-                        <Heart className={`w-5 h-5 ${likedPhotos.includes(selectedPhoto.id) ? 'fill-current' : ''}`} />
-                        <span className="font-bold">{selectedPhoto.likes || 0} Suka</span>
-                      </button>
-                    </div>
-
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-[#146c3b] flex items-center justify-center text-white font-bold">L</div>
                       <div>
